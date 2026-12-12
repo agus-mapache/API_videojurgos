@@ -9,6 +9,7 @@ public interface IGeneroRepository
     Task<bool> DeleteAsync(int id);
 
     Task<IEnumerable<Genero>> GetGenerosByJuegoIdAsync(int idJuego);
+    Task<Dictionary<int, List<Genero>>> GetGenerosAgrupadosPorJuegoAsync();
     Task<bool> AsignarGeneroAJuegoAsync(int idJuego, int idGenero);
     Task<bool> RemoverGeneroDeJuegoAsync(int idJuego, int idGenero);
 }

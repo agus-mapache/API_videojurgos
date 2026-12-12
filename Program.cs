@@ -120,6 +120,11 @@ builder.Services.AddScoped<IEmpresaService, EmpresaService>();
 
 builder.Services.AddScoped<IJuegoRepository, JuegoRepository>();
 builder.Services.AddScoped<IJuegoService, JuegoService>();
+builder.Services.AddHttpClient<IRawgService, RawgService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.rawg.io/api/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 
 builder.Services.AddScoped<IGeneroRepository, GeneroRepository>();
 builder.Services.AddScoped<IGeneroService, GeneroService>();

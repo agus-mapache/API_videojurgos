@@ -50,6 +50,29 @@ public class GeneroRepository(IDbConnection connection) : IGeneroRepository
         return await connection.QueryAsync<Genero>(sql, new { IdJuego = idJuego });
     }
 
+    public async Task<Dictionary<int, List<Genero>>> GetGenerosAgrupadosPorJuegoAsync()
+    {
+        const string sql = """
+            SELECT jg.id_juego AS IdJuego, g.id_genero AS IdGenero, g.nombre AS Nombre
+            FROM juego_generos jg
+            INNER JOIN generos g ON g.id_genero = jg.id_genero
+            """;
+        var filas = await connection.QueryAsync<JuegoGeneroRow>(sql);
+        return filas
+            .GroupBy(f => f.IdJuego)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(f => new Genero { IdGenero = f.IdGenero, Nombre = f.Nombre }).ToList()
+            );
+    }
+
+    private sealed class JuegoGeneroRow
+    {
+        public int IdJuego { get; set; }
+        public int IdGenero { get; set; }
+        public string Nombre { get; set; } = string.Empty;
+    }
+
     public async Task<bool> AsignarGeneroAJuegoAsync(int idJuego, int idGenero)
     {
         const string sql = """

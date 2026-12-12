@@ -20,6 +20,51 @@ public static class JuegoEndpoints
         });
 
         // METHOD: GET
+        // ROUTE: /api/juegos/externos?q=...
+        group.MapGet("/externos", async (string? q, IRawgService rawgService, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(q))
+            {
+                return Results.BadRequest(new { error = "El parámetro de búsqueda 'q' es obligatorio." });
+            }
+
+            try
+            {
+                var resultados = await rawgService.SearchGamesAsync(q.Trim(), ct);
+                return Results.Ok(resultados);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.Problem(detail: ex.Message, statusCode: 503);
+            }
+            catch (HttpRequestException)
+            {
+                return Results.Problem(detail: "No se pudo consultar la API externa de RAWG.", statusCode: 502);
+            }
+        }).RequireAuthorization("DesarrolladorOrAdmin");
+
+        // METHOD: GET
+        // ROUTE: /api/juegos/externos/{rawgId}
+        group.MapGet("/externos/{rawgId:int}", async (int rawgId, IRawgService rawgService, CancellationToken ct) =>
+        {
+            try
+            {
+                var detalle = await rawgService.GetGameDetailsAsync(rawgId, ct);
+                return detalle is not null
+                    ? Results.Ok(detalle)
+                    : Results.NotFound(new { mensaje = $"Juego externo {rawgId} no encontrado." });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.Problem(detail: ex.Message, statusCode: 503);
+            }
+            catch (HttpRequestException)
+            {
+                return Results.Problem(detail: "No se pudo consultar la API externa de RAWG.", statusCode: 502);
+            }
+        }).RequireAuthorization("DesarrolladorOrAdmin");
+
+        // METHOD: GET
         // ROUTE: /api/juegos/{id}
         group.MapGet("/{id:int}", async (int id, IJuegoService service) =>
         {

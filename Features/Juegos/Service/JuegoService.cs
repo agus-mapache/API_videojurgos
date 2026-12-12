@@ -1,3 +1,5 @@
+using APIVideoJuegos.Features.Generos;
+using APIVideoJuegos.Features.Generos.Repository;
 using APIVideoJuegos.Features.Juegos.DTOS;
 using APIVideoJuegos.Features.Juegos.Repository;
 
@@ -8,24 +10,36 @@ using System.Threading.Tasks;
 
 namespace APIVideoJuegos.Features.Juegos.Service;
 
-public class JuegoService(IJuegoRepository repository /*, IEmpresaRepository empresaRepo */) : IJuegoService
+public class JuegoService(IJuegoRepository repository, IGeneroRepository generoRepository) : IJuegoService
 {
     public async Task<IEnumerable<JuegoResponseDto>> GetAllAsync()
     {
         var juegos = await repository.GetAllAsync();
-        return juegos.Select(MapToResponseDto);
+        var generosPorJuego = await generoRepository.GetGenerosAgrupadosPorJuegoAsync();
+        return juegos.Select(j =>
+            MapToResponseDto(
+                j,
+                generosPorJuego.TryGetValue(j.IdJuego, out var generos)
+                    ? generos
+                    : []
+            )
+        );
     }
 
     public async Task<JuegoResponseDto?> GetByIdAsync(int id)
     {
         var juego = await repository.GetByIdAsync(id);
-        return juego is null ? null : MapToResponseDto(juego);
+        if (juego is null) return null;
+        var generos = await generoRepository.GetGenerosByJuegoIdAsync(juego.IdJuego);
+        return MapToResponseDto(juego, generos);
     }
 
     public async Task<JuegoResponseDto?> GetBySlugAsync(string slug)
     {
         var juego = await repository.GetBySlugAsync(slug);
-        return juego is null ? null : MapToResponseDto(juego);
+        if (juego is null) return null;
+        var generos = await generoRepository.GetGenerosByJuegoIdAsync(juego.IdJuego);
+        return MapToResponseDto(juego, generos);
     }
 
     public async Task<JuegoResponseDto> CreateAsync(CreateJuegoDto dto)
@@ -63,7 +77,8 @@ public class JuegoService(IJuegoRepository repository /*, IEmpresaRepository emp
             nuevoJuego.Descripcion, nuevoJuego.PrecioBase, 
             nuevoJuego.DescuentoPorcentaje, nuevoJuego.FechaLanzamiento, 
             nuevoJuego.IdDesarrollador, nuevoJuego.IdEditor,
-            nuevoJuego.ImagenUrl, nuevoJuego.TrailerUrl
+            nuevoJuego.ImagenUrl, nuevoJuego.TrailerUrl,
+            []
         );
     }
 
@@ -101,10 +116,11 @@ public class JuegoService(IJuegoRepository repository /*, IEmpresaRepository emp
         return await repository.DeleteAsync(id);
     }
 
-    private static JuegoResponseDto MapToResponseDto(Juego j) =>
+    private static JuegoResponseDto MapToResponseDto(Juego j, IEnumerable<Genero> generos) =>
         new(
             j.IdJuego, j.Titulo, j.Slug, j.Descripcion, 
             j.PrecioBase, j.DescuentoPorcentaje, j.FechaLanzamiento, 
-            j.IdDesarrollador, j.IdEditor, j.ImagenUrl, j.TrailerUrl
+            j.IdDesarrollador, j.IdEditor, j.ImagenUrl, j.TrailerUrl,
+            generos
         );
 }
