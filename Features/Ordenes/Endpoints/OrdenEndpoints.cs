@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using APIVideoJuegos.Features.Ordenes.DTOs;
 using APIVideoJuegos.Features.Ordenes.Service;
 using MySql.Data.MySqlClient;
@@ -46,9 +47,13 @@ public static class OrdenEndpoints
                 var creada = await service.CreateAsync(dto);
                 return Results.Created($"/api/ordenes/{creada.IdOrden}", new 
                 { 
-                    mensaje = "Orden creada exitosamente.", 
+                    mensaje = "Orden creada en estado Pendiente.", 
                     datos = creada 
                 });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
             }
             catch (MySqlException ex)
             {
@@ -57,6 +62,47 @@ public static class OrdenEndpoints
                     return Results.UnprocessableEntity(new { error = "El usuario o uno de los juegos especificados en la orden no existe.", detalle = ex.Message });
                 }
                 return Results.BadRequest(new { error = "Error en la base de datos al crear la orden.", detalle = ex.Message });
+            }
+            catch (Exception)
+            {
+                return Results.StatusCode(500);
+            }
+        }).RequireAuthorization();
+
+        // METHOD: POST
+        // ROUTE: /api/ordenes/{id}/completar
+        group.MapPost("/{id:int}/completar", async (int id, ClaimsPrincipal user, IOrdenService service) =>
+        {
+            var idClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(idClaim, out var idUsuario))
+            {
+                return Results.Unauthorized();
+            }
+
+            var esAdmin = user.IsInRole("Admin");
+
+            try
+            {
+                var completada = await service.CompletarOrdenAsync(id, idUsuario, esAdmin);
+                return completada is not null
+                    ? Results.Ok(new
+                    {
+                        mensaje = "Compra completada exitosamente. Los juegos fueron añadidos a tu biblioteca.",
+                        datos = completada
+                    })
+                    : Results.NotFound(new { mensaje = $"Orden con ID {id} no encontrada." });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Results.Forbid();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+            catch (MySqlException ex)
+            {
+                return Results.BadRequest(new { error = "Error en la base de datos al completar la compra.", detalle = ex.Message });
             }
             catch (Exception)
             {
@@ -87,14 +133,30 @@ public static class OrdenEndpoints
 
         // METHOD: DELETE
         // ROUTE: /api/ordenes/{id}
-        group.MapDelete("/{id:int}", async (int id, IOrdenService service) =>
+        group.MapDelete("/{id:int}", async (int id, ClaimsPrincipal user, IOrdenService service) =>
         {
+            var idClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(idClaim, out var idUsuario))
+            {
+                return Results.Unauthorized();
+            }
+
+            var esAdmin = user.IsInRole("Admin");
+
             try
             {
-                var eliminado = await service.DeleteAsync(id);
+                var eliminado = await service.DeleteAsync(id, idUsuario, esAdmin);
                 return eliminado 
                     ? Results.Ok(new { mensaje = $"Orden con ID {id} eliminada exitosamente." }) 
                     : Results.NotFound(new { mensaje = $"Orden con ID {id} no encontrada." });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Results.Forbid();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
             }
             catch (MySqlException ex)
             {
@@ -104,6 +166,6 @@ public static class OrdenEndpoints
             {
                 return Results.StatusCode(500);
             }
-        }).RequireAuthorization("AdminOnly");
+        }).RequireAuthorization();
     }
 }

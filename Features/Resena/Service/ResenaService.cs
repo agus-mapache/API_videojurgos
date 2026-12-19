@@ -25,15 +25,31 @@ public class ResenaService(IResenaRepository repository) : IResenaService
 
     public async Task<ResenaResponseDto> CreateAsync(CreateResenaDto dto)
     {
+        if (string.IsNullOrWhiteSpace(dto.Comentario))
+        {
+            throw new InvalidOperationException("La reseña no puede estar vacía.");
+        }
+
+        var resenaExistente = await repository.GetByUsuarioAndJuegoAsync(dto.IdUsuario, dto.IdJuego);
+        if (resenaExistente is not null)
+        {
+            throw new InvalidOperationException("Ya publicaste una reseña para este juego. Solo puedes tener una reseña por juego.");
+        }
+
         var nuevaResena = new Resena
         {
             IdUsuario = dto.IdUsuario,
             IdJuego = dto.IdJuego,
             Recomendado = dto.Recomendado,
-            Comentario = dto.Comentario
+            Comentario = dto.Comentario.Trim()
         };
 
         var idGenerado = await repository.CreateAsync(nuevaResena);
+        var resenaCreada = await repository.GetByIdAsync(idGenerado);
+        if (resenaCreada is not null)
+        {
+            return MapToDto(resenaCreada);
+        }
 
         return new ResenaResponseDto(
             idGenerado,
@@ -47,11 +63,16 @@ public class ResenaService(IResenaRepository repository) : IResenaService
 
     public async Task<bool> UpdateAsync(int id, UpdateResenaDto dto)
     {
+        if (string.IsNullOrWhiteSpace(dto.Comentario))
+        {
+            throw new InvalidOperationException("La reseña no puede estar vacía.");
+        }
+
         var existente = await repository.GetByIdAsync(id);
         if (existente is null) return false;
 
         existente.Recomendado = dto.Recomendado;
-        existente.Comentario = dto.Comentario;
+        existente.Comentario = dto.Comentario.Trim();
 
         return await repository.UpdateAsync(existente);
     }
@@ -67,6 +88,7 @@ public class ResenaService(IResenaRepository repository) : IResenaService
         r.IdJuego,
         r.Recomendado,
         r.Comentario,
-        r.FechaPublicacion
+        r.FechaPublicacion,
+        r.NombreUsuario
     );
 }

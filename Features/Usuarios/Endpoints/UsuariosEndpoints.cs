@@ -42,6 +42,10 @@ public static class UsuarioEndpoints
                     datos = creado 
                 });
             }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
             catch (MySqlException ex)
             {
                 if (ex.Number == 1062)
@@ -71,6 +75,10 @@ public static class UsuarioEndpoints
                     ? Results.Ok(new { mensaje = $"Usuario con ID {id} actualizado exitosamente." }) 
                     : Results.NotFound(new { mensaje = $"Usuario con ID {id} no encontrado para actualizar." });
             }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
             catch (MySqlException ex)
             {
                 if (ex.Number == 1062)
@@ -99,6 +107,10 @@ public static class UsuarioEndpoints
                 return eliminado 
                     ? Results.Ok(new { mensaje = $"Usuario con ID {id} eliminado exitosamente." }) 
                     : Results.NotFound(new { mensaje = $"Usuario con ID {id} no encontrado." });
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
             }
             catch (MySqlException ex)
             {

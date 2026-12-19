@@ -61,9 +61,9 @@ public class AuthService(IUsuarioRepository usuarioRepository, TokenService toke
             throw new ArgumentException("La contraseña es obligatoria.");
         }
 
-        if (dto.Password.Length < 6)
+        if (dto.Password.Length < 8)
         {
-            throw new ArgumentException("La contraseña debe tener al menos 6 caracteres.");
+            throw new ArgumentException("La contraseña debe tener al menos 8 caracteres.");
         }
 
         // Validar si el email ya existe

@@ -50,8 +50,16 @@ public static class ResenaEndpoints
                     datos = creada 
                 });
             }
+            catch (InvalidOperationException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
             catch (MySqlException ex)
             {
+                if (ex.Number == 1062)
+                {
+                    return Results.Conflict(new { error = "Ya publicaste una reseña para este juego. Solo puedes tener una reseña por juego.", detalle = ex.Message });
+                }
                 if (ex.Number == 1452)
                 {
                     return Results.UnprocessableEntity(new { error = "El usuario o el juego especificado no existe.", detalle = ex.Message });
@@ -74,6 +82,10 @@ public static class ResenaEndpoints
                 return actualizado 
                     ? Results.Ok(new { mensaje = $"Reseña con ID {id} actualizada exitosamente." }) 
                     : Results.NotFound(new { mensaje = $"Reseña con ID {id} no encontrada para actualizar." });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
             }
             catch (MySqlException ex)
             {

@@ -89,8 +89,9 @@ CREATE TABLE resenas (
     id_usuario INT NOT NULL,
     id_juego INT NOT NULL,
     recomendado BOOLEAN NOT NULL,
-    comentario TEXT,
+    comentario TEXT NOT NULL,
     fecha_publicacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY UQ_resenas_usuario_juego (id_usuario, id_juego),
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario),
     FOREIGN KEY (id_juego) REFERENCES juegos(id_juego) ON DELETE CASCADE
 );

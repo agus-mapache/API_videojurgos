@@ -19,6 +19,11 @@ public class UsuarioService(IUsuarioRepository repository) : IUsuarioService
 
     public async Task<UsuarioResponseDto> CreateAsync(CreateUsuarioDto dto)
     {
+        if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < 8)
+        {
+            throw new ArgumentException("La contraseña debe tener al menos 8 caracteres.");
+        }
+
         var nuevoUsuario = new Usuario
         {
             NombreUsuario = dto.NombreUsuario,

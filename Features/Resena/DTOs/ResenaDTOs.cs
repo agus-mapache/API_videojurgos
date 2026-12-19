@@ -17,6 +17,7 @@ public record ResenaResponseDto(
     int IdUsuario,
     int IdJuego,
     bool Recomendado,
-    string? Comentario,
-    DateTime FechaPublicacion
+    string Comentario,
+    DateTime FechaPublicacion,
+    string? NombreUsuario = null
 );
